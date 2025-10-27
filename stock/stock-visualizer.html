@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주식 데이터 시각화</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .period-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .period-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .period-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .stats {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stat-card .value {
+            font-size: 1.8em;
+            color: #333;
+            font-weight: 700;
+        }
+
+        .stat-card.positive .value {
+            color: #d32f2f;
+        }
+
+        .stat-card.negative .value {
+            color: #1976d2;
+        }
+
+        .chart-section {
+            padding: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title::before {
+            content: '';
+            width: 5px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            margin: 20px 30px;
+            border-radius: 8px;
+            border-left: 4px solid #c62828;
+        }
+
+        #candlestickCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 주식 데이터 시각화</h1>
+            <div class="subtitle">실시간 차트 및 통계 분석</div>
+        </div>
+
+        <div class="controls">
+            <div class="file-input-wrapper">
+                <label class="file-input-label">
+                    📁 JSON 파일 선택
+                    <input type="file" id="fileInput" accept=".json">
+                </label>
+            </div>
+            <div class="period-selector">
+                <button class="period-btn" data-days="30">1개월</button>
+                <button class="period-btn" data-days="90">3개월</button>
+                <button class="period-btn" data-days="180">6개월</button>
+                <button class="period-btn active" data-days="all">전체</button>
+            </div>
+        </div>
+
+        <div id="statsSection" class="stats" style="display: none;">
+            <div class="stat-card">
+                <div class="label">종목코드</div>
+                <div class="value" id="stockCode">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">현재가</div>
+                <div class="value" id="currentPrice">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">최고가</div>
+                <div class="value" id="highPrice">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">최저가</div>
+                <div class="value" id="lowPrice">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">평균 거래량</div>
+                <div class="value" id="avgVolume">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">외국인 보유율</div>
+                <div class="value" id="foreignRate">-</div>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div id="loadingMessage" class="loading">
+                📊 JSON 파일을 선택하여 데이터를 시각화하세요
+            </div>
+            <div id="errorMessage" style="display: none;"></div>
+            <div id="chartsContainer" style="display: none;">
+                <div class="chart-title">캔들스틱 차트</div>
+                <div class="chart-container">
+                    <canvas id="candlestickCanvas"></canvas>
+                </div>
+                <div class="chart-title">가격 추이</div>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+                <div class="chart-title">거래량 차트</div>
+                <div class="chart-container">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+                <div class="chart-title">외국인 보유율 추이</div>
+                <div class="chart-container">
+                    <canvas id="foreignChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stockData = null;
+        let priceChart = null;
+        let volumeChart = null;
+        let foreignChart = null;
+        let currentPeriod = 'all';
+
+        // 파일 입력 이벤트
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    try {
+                        stockData = JSON.parse(event.target.result);
+                        displayData();
+                    } catch (error) {
+                        showError('JSON 파일 파싱 오류: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // 기간 선택 버튼
+        document.querySelectorAll('.period-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPeriod = this.dataset.days;
+                if (stockData) {
+                    updateCharts();
+                }
+            });
+        });
+
+        function showError(message) {
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('chartsContainer').style.display = 'none';
+            document.getElementById('statsSection').style.display = 'none';
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function displayData() {
+            if (!stockData || !stockData.priceInfos || stockData.priceInfos.length === 0) {
+                showError('유효한 데이터가 없습니다.');
+                return;
+            }
+
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('chartsContainer').style.display = 'block';
+            document.getElementById('statsSection').style.display = 'grid';
+
+            updateStats();
+            updateCharts();
+        }
+
+        function getFilteredData() {
+            if (currentPeriod === 'all') {
+                return stockData.priceInfos;
+            }
+            const days = parseInt(currentPeriod);
+            return stockData.priceInfos.slice(-days);
+        }
+
+        function updateStats() {
+            const data = stockData.priceInfos;
+            const latestData = data[data.length - 1];
+            
+            document.getElementById('stockCode').textContent = stockData.code || '-';
+            document.getElementById('currentPrice').textContent = 
+                latestData.closePrice ? latestData.closePrice.toLocaleString() + '원' : '-';
+            
+            const highPrice = Math.max(...data.map(d => d.highPrice || 0));
+            const lowPrice = Math.min(...data.filter(d => d.lowPrice).map(d => d.lowPrice));
+            
+            document.getElementById('highPrice').textContent = highPrice.toLocaleString() + '원';
+            document.getElementById('lowPrice').textContent = lowPrice.toLocaleString() + '원';
+            
+            const avgVolume = Math.round(
+                data.reduce((sum, d) => sum + (d.accumulatedTradingVolume || 0), 0) / data.length
+            );
+            document.getElementById('avgVolume').textContent = avgVolume.toLocaleString();
+            
+            document.getElementById('foreignRate').textContent = 
+                latestData.foreignRetentionRate ? latestData.foreignRetentionRate.toFixed(2) + '%' : '-';
+        }
+
+        function parseDate(dateString) {
+            const year = dateString.substring(0, 4);
+            const month = dateString.substring(4, 6);
+            const day = dateString.substring(6, 8);
+            return `${year}-${month}-${day}`;
+        }
+
+        function updateCharts() {
+            const data = getFilteredData();
+            
+            // 캔들스틱 차트 (Canvas로 직접 그리기)
+            drawCandlestickChart(data);
+
+            // 가격 추이 차트
+            const labels = data.map(item => parseDate(item.localDate));
+            const closePrices = data.map(item => item.closePrice);
+            const highPrices = data.map(item => item.highPrice);
+            const lowPrices = data.map(item => item.lowPrice);
+
+            if (priceChart) {
+                priceChart.destroy();
+            }
+            const ctx1 = document.getElementById('priceChart').getContext('2d');
+            priceChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '종가',
+                            data: closePrices,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: '고가',
+                            data: highPrices,
+                            borderColor: '#d32f2f',
+                            backgroundColor: 'rgba(211, 47, 47, 0.05)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: '저가',
+                            data: lowPrices,
+                            borderColor: '#1976d2',
+                            backgroundColor: 'rgba(25, 118, 210, 0.05)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', sans-serif"
+                                },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toLocaleString() + '원';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            display: true,
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString() + '원';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 거래량 차트
+            const volumeData = data.map(item => item.accumulatedTradingVolume);
+            const volumeColors = data.map((item, index) => {
+                if (index === 0) return 'rgba(102, 126, 234, 0.6)';
+                return item.closePrice >= data[index - 1].closePrice ? 
+                    'rgba(211, 47, 47, 0.6)' : 'rgba(25, 118, 210, 0.6)';
+            });
+
+            if (volumeChart) {
+                volumeChart.destroy();
+            }
+            const ctx2 = document.getElementById('volumeChart').getContext('2d');
+            volumeChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '거래량',
+                        data: volumeData,
+                        backgroundColor: volumeColors,
+                        borderColor: volumeColors.map(c => c.replace('0.6', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '거래량: ' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 외국인 보유율 차트
+            const foreignData = data.map(item => item.foreignRetentionRate);
+
+            if (foreignChart) {
+                foreignChart.destroy();
+            }
+            const ctx3 = document.getElementById('foreignChart').getContext('2d');
+            foreignChart = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '외국인 보유율',
+                        data: foreignData,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '보유율: ' + context.parsed.y.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function drawCandlestickChart(data) {
+            const canvas = document.getElementById('candlestickCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Canvas 크기 설정
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth - 40;
+            canvas.height = container.clientHeight - 40;
+            
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 60;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+            
+            // 데이터 범위 계산
+            const prices = data.flatMap(d => [d.highPrice, d.lowPrice]);
+            const maxPrice = Math.max(...prices);
+            const minPrice = Math.min(...prices);
+            const priceRange = maxPrice - minPrice;
+            
+            // 배경
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            
+            // 그리드 및 Y축 레이블
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Segoe UI';
+            ctx.lineWidth = 1;
+            
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const y = padding + (chartHeight / ySteps) * i;
+                const price = maxPrice - (priceRange / ySteps) * i;
+                
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+                
+                ctx.textAlign = 'right';
+                ctx.fillText(Math.round(price).toLocaleString() + '원', padding - 10, y + 5);
+            }
+            
+            // 캔들 그리기
+            const candleWidth = Math.max(2, (chartWidth / data.length) * 0.7);
+            const candleSpacing = chartWidth / data.length;
+            
+            data.forEach((item, index) => {
+                const x = padding + (index + 0.5) * candleSpacing;
+                
+                const openY = padding + ((maxPrice - item.openPrice) / priceRange) * chartHeight;
+                const closeY = padding + ((maxPrice - item.closePrice) / priceRange) * chartHeight;
+                const highY = padding + ((maxPrice - item.highPrice) / priceRange) * chartHeight;
+                const lowY = padding + ((maxPrice - item.lowPrice) / priceRange) * chartHeight;
+                
+                const isUp = item.closePrice >= item.openPrice;
+                
+                // 꼬리 (High-Low 선)
+                ctx.strokeStyle = isUp ? '#d32f2f' : '#1976d2';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, highY);
+                ctx.lineTo(x, lowY);
+                ctx.stroke();
+                
+                // 몸통 (Open-Close 사각형)
+                const rectHeight = Math.max(1, Math.abs(closeY - openY));
+                const rectY = Math.min(openY, closeY);
+                
+                ctx.fillStyle = isUp ? '#d32f2f' : '#1976d2';
+                ctx.fillRect(x - candleWidth / 2, rectY, candleWidth, rectHeight);
+            });
+            
+            // X축 레이블 (일부만 표시)
+            ctx.fillStyle = '#666';
+            ctx.font = '11px Segoe UI';
+            ctx.textAlign = 'center';
+            
+            const labelInterval = Math.ceil(data.length / 10);
+            data.forEach((item, index) => {
+                if (index % labelInterval === 0 || index === data.length - 1) {
+                    const x = padding + (index + 0.5) * candleSpacing;
+                    const dateStr = parseDate(item.localDate);
+                    const shortDate = dateStr.substring(5); // MM-DD만 표시
+                    
+                    ctx.save();
+                    ctx.translate(x, height - padding + 20);
+                    ctx.rotate(-Math.PI / 4);
+                    ctx.fillText(shortDate, 0, 0);
+                    ctx.restore();
+                }
+            });
+            
+            // 제목
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 16px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText('캔들스틱 차트 (일봉)', width / 2, 30);
+        }
+
+        // 윈도우 리사이즈 시 캔들스틱 차트 다시 그리기
+        window.addEventListener('resize', function() {
+            if (stockData) {
+                const data = getFilteredData();
+                drawCandlestickChart(data);
+            }
+        });
+    </script>
+</body>
+</html>

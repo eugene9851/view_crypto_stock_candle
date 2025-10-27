@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>코인 차트 분석 시스템</title>
+    <link rel="stylesheet" href="crypto-analyzer.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <span class="icon">🚀</span>
+                코인 차트 분석 시스템
+                <span class="icon">₿</span>
+            </h1>
+            <p class="subtitle">업비트 실시간 데이터 분석</p>
+        </header>
+
+        <section class="control-panel">
+            <div class="control-card">
+                <h2 class="control-title">📊 데이터 조회 설정</h2>
+                
+                <div class="control-grid">
+                    <div class="form-group">
+                        <label for="market">코인 선택</label>
+                        <select id="market" class="form-control">
+                            <option value="KRW-BTC">비트코인 (BTC)</option>
+                            <option value="KRW-ETH">이더리움 (ETH)</option>
+                            <option value="KRW-XRP">리플 (XRP)</option>
+                            <option value="KRW-ADA">에이다 (ADA)</option>
+                            <option value="KRW-DOGE">도지코인 (DOGE)</option>
+                            <option value="KRW-SOL">솔라나 (SOL)</option>
+                            <option value="KRW-AVAX">아발란체 (AVAX)</option>
+                            <option value="KRW-MATIC">폴리곤 (MATIC)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="baseDate">기준일</label>
+                        <input type="date" id="baseDate" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="period">조회 기간</label>
+                        <select id="period" class="form-control">
+                            <option value="7">7일</option>
+                            <option value="14">14일</option>
+                            <option value="30" selected>30일</option>
+                            <option value="60">60일</option>
+                            <option value="90">90일</option>
+                            <option value="200">200일</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <button id="searchBtn" class="btn-primary">
+                            <span class="btn-icon">🔍</span>
+                            조회하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>데이터를 불러오는 중...</p>
+        </div>
+
+        <div id="errorMessage" class="error-message hidden"></div>
+
+        <div id="results" class="hidden">
+            <section class="stats-section">
+                <h2 class="section-title">📈 주요 지표</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-label">현재가</div>
+                        <div class="stat-value" id="currentPrice">-</div>
+                        <div class="stat-change" id="priceChange">-</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-label">24시간 거래량</div>
+                        <div class="stat-value" id="volume24h">-</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">🔝</div>
+                        <div class="stat-label">기간 최고가</div>
+                        <div class="stat-value price-up" id="periodHigh">-</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">🔻</div>
+                        <div class="stat-label">기간 최저가</div>
+                        <div class="stat-value price-down" id="periodLow">-</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">📉</div>
+                        <div class="stat-label">기간 변동률</div>
+                        <div class="stat-value" id="periodChange">-</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-label">평균 거래량</div>
+                        <div class="stat-value" id="avgVolume">-</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">💹</div>
+                        <div class="stat-label">변동성 (표준편차)</div>
+                        <div class="stat-value" id="volatility">-</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">🎯</div>
+                        <div class="stat-label">평균가</div>
+                        <div class="stat-value" id="avgPrice">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="analysis-section">
+                <div class="analysis-grid">
+                    <div class="analysis-card">
+                        <h3 class="analysis-title">📊 가격 분석</h3>
+                        <div id="priceAnalysis" class="analysis-content"></div>
+                    </div>
+                    
+                    <div class="analysis-card">
+                        <h3 class="analysis-title">📈 추세 분석</h3>
+                        <div id="trendAnalysis" class="analysis-content"></div>
+                    </div>
+                    
+                    <div class="analysis-card">
+                        <h3 class="analysis-title">💡 주요 포인트</h3>
+                        <div id="keyPoints" class="analysis-content"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="charts-section">
+                <div class="chart-container-wrapper">
+                    <div class="chart-card">
+                        <h3 class="chart-title">💰 가격 차트 (OHLC)</h3>
+                        <div class="chart-container">
+                            <canvas id="priceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3 class="chart-title">📊 거래량 차트</h3>
+                        <div class="chart-container">
+                            <canvas id="volumeChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3 class="chart-title">📉 일별 변동률 차트</h3>
+                        <div class="chart-container">
+                            <canvas id="changeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-section">
+                <h2 class="section-title">🔍 상세 데이터</h2>
+                <div class="table-controls">
+                    <label for="tableRows">표시 개수:</label>
+                    <select id="tableRows" class="form-control-sm">
+                        <option value="10">10개</option>
+                        <option value="20" selected>20개</option>
+                        <option value="50">50개</option>
+                        <option value="all">전체</option>
+                    </select>
+                </div>
+                <div class="table-wrapper">
+                    <table id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>날짜</th>
+                                <th>시가</th>
+                                <th>고가</th>
+                                <th>저가</th>
+                                <th>종가</th>
+                                <th>거래량</th>
+                                <th>거래대금</th>
+                                <th>변동률</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>© 2025 Crypto Analyzer | 데이터 제공: 업비트 API</p>
+    </footer>
+
+    <script src="crypto-analyzer.js"></script>
+</body>
+</html>
+
