@@ -86,5 +86,5 @@ JavaScript 라이브러리 (CDN 사용):
 ## 🔗 참고 자료
 
 - [Chart.js Documentation](https://www.chartjs.org/)
-- [업비트 API] (https://docs.upbit.com/kr/reference/list-candles-seconds/)
-- [네이버 증권 API](https://finance.naver.com/)
+- [업비트 open API](https://docs.upbit.com/kr/reference/list-candles-seconds/)
+- [네이버 증권 참고 API](https://finance.naver.com/)
