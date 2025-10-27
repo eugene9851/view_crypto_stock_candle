@@ -83,20 +83,8 @@ JavaScript 라이브러리 (CDN 사용):
 - ✅ **기간 필터**: 1개월, 3개월, 6개월, 전체 기간 선택
 - ✅ **통계 정보**: 현재가, 최고가, 최저가, 평균 거래량 등
 
-## 📝 라이선스
-
-MIT License
-
-## 👨‍💻 개발자
-
-Eugene
-
 ## 🔗 참고 자료
 
 - [Chart.js Documentation](https://www.chartjs.org/)
+- [업비트 API] (https://docs.upbit.com/kr/reference/list-candles-seconds/)
 - [네이버 증권 API](https://finance.naver.com/)
-
----
-
-⭐ 이 프로젝트가 도움이 되셨다면 Star를 눌러주세요!
-
